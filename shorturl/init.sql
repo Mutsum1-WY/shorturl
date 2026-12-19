@@ -1,0 +1,12 @@
+CREATE DATABASE IF NOT EXISTS shorturl DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE shorturl;
+
+CREATE TABLE IF NOT EXISTS short_urls (
+    id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    short_code VARCHAR(16) DEFAULT NULL COMMENT 'Base62短码',
+    original_url VARCHAR(2048) NOT NULL COMMENT '原始长链接',
+    url_hash CHAR(64) NOT NULL COMMENT '长链SHA-256，用于快速查重',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE KEY uk_short_code (short_code),
+    UNIQUE KEY uk_url_hash (url_hash)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
