@@ -2,12 +2,14 @@ package main
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 
-	_ "github.com/go-sql-driver/mysql"
 	"crypto/sha256"
 	"encoding/hex"
+
+	"github.com/go-sql-driver/mysql"
 )
 
 func main() {
@@ -41,8 +43,22 @@ func main() {
 		"INSERT INTO short_urls (original_url, url_hash) VALUES (?, ?)", longURL, urlHash,
 	)
 	if err != nil {
+		var mysqlErr *mysql.MySQLError
+		if errors.As(err, &mysqlErr) && mysqlErr.Number == 1062{
+			_ = tx.Rollback()
+			var existingCode string
+			queryErr := db.QueryRow(
+				"SELECT short_code FROM short_urls WHERE url_hash = ?",
+				urlHash,
+			).Scan(&existingCode)
+			if queryErr != nil{
+				log.Printf("查询旧短码失败: %v", queryErr)
+				return
+			}
+			fmt.Printf("该长链已存在, 直接返回旧短码: %s\n", existingCode)
+			return
+		}
 		log.Printf("插入失败: %v", err)
-		return
 	}
 
 	id, err := res.LastInsertId()
